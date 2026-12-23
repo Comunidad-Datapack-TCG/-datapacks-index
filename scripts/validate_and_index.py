@@ -127,7 +127,7 @@ def validate_manifest(extract_to: Path):
         fail(f"manifest.json no cumple el schema, faltan campos: {missing}")
     return manifest
 
-def validate_database(extract_to: Path, catalog_ids: set):
+def validate_database(extract_to: Path):
     db_path = extract_to / "database.json"
     if not db_path.exists():
         fail("Falta database.json en el paquete.")
@@ -152,9 +152,9 @@ def validate_database(extract_to: Path, catalog_ids: set):
             if missing:
                 fail(f"Carta con campos faltantes {missing}: {card}")
 
-            card_id = card["cardId"]
-            if card_id not in catalog_ids:
-                fail(f"cardId desconocido: {card_id!r} - no existe en catalog/card_ids.json.")
+            card_id = str(card["cardId"]).strip()
+            if not card_id:
+                fail(f"cardId vacío en database.json: {card}")
 
             expected_photo = photos_dir / f"{card_id}.png"
             if not expected_photo.exists():
@@ -175,7 +175,7 @@ def validate_database(extract_to: Path, catalog_ids: set):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--proposal", required=True, type=Path)
-    parser.add_argument("--catalog", required=True, type=Path)
+    parser.add_argument("--catalog", required=False, type=Path)
     parser.add_argument("--blocklist", required=True, type=Path)
     parser.add_argument("--max-zip-mb", required=True, type=float)
     parser.add_argument("--max-unpacked-mb", required=True, type=float)
@@ -183,7 +183,6 @@ def main():
     args = parser.parse_args()
 
     proposal = load_json(args.proposal)
-    catalog_ids = set(load_json(args.catalog))
     blocklist = load_json(args.blocklist)
 
     required_proposal_fields = {"id", "title", "author", "version", "downloadUrl"}
@@ -204,7 +203,7 @@ def main():
 
         safe_extract(zip_path, extract_to, args.max_unpacked_mb)
         validate_manifest(extract_to)
-        total_cards, total_clubs = validate_database(extract_to, catalog_ids)
+        total_cards, total_clubs = validate_database(extract_to)
 
         size_mb_float = round(zip_path.stat().st_size / (1024 * 1024), 1)
 
