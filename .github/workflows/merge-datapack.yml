@@ -65,4 +65,5 @@ jobs:
           git config --global user.email "tcg-datapacks-bot@users.noreply.github.com"
           git add datapacks_index.json
           git commit -m "Auto-indexar pack validado (PR #${{ steps.info.outputs.pr_number }}) [skip ci]" || echo "Sin cambios"
+          git pull --rebase origin main
           git push origin main
